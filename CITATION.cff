@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "movesync: pairwise movement synchrony from broadcast tracking data"
+message: "If you use this software, please cite it and the method paper below."
+type: software
+authors:
+  - family-names: Marcelino
+    given-names: Rui
+    orcid: "https://orcid.org/0000-0001-8717-3243"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-18
+references:
+  - type: article
+    title: "Collective movement analysis reveals coordination tactics of team players in football matches"
+    authors:
+      - family-names: Marcelino
+        given-names: Rui
+      - family-names: Sampaio
+        given-names: Jaime
+      - family-names: Amichay
+        given-names: Guy
+      - family-names: Gonçalves
+        given-names: Bruno
+      - family-names: Couzin
+        given-names: Iain D.
+      - family-names: Nagy
+        given-names: Máté
+    journal: "Chaos, Solitons & Fractals"
+    volume: 138
+    year: 2020
+    doi: 10.1016/j.chaos.2020.109831

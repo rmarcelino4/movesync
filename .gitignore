@@ -1,0 +1,19 @@
+# data never enters the repository (SkillCorner open data is fetched separately)
+data/
+outputs/
+*.jsonl
+*.jsonl.gz
+*.jsonl.zip
+*.parquet
+*.npz
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+# os
+.DS_Store
+._*
