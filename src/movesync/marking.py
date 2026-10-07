@@ -40,7 +40,9 @@ def opponent_matrix(cp: Coupling, team_of: dict, att_team: int, def_team: int,
         n_s = int(sync[k].sum())
         lead_att = int((sync[k] & ((cp.tau[k] > 0) if a == i else (cp.tau[k] < 0))).sum())
         dist = float(np.nanmean(cp.distance[k][tog[k]])) if cp.distance is not None else np.nan
-        rows.append(dict(attacker=a, defender=d, s=n_s / n_t, sync_frames=n_s, frames=n_t,
+        dk = cp.defined[k] & tog[k]
+        mean_c = float(cp.cmax[k][dk].mean()) if dk.any() else np.nan
+        rows.append(dict(attacker=a, defender=d, s=n_s / n_t, sync_frames=n_s, frames=n_t, mean_c=mean_c,
                          attacker_leads=lead_att / n_s if n_s else np.nan, mean_dist=dist))
     return pd.DataFrame(rows)
 
@@ -51,6 +53,8 @@ def infer_markers(om: pd.DataFrame, by: str = "s") -> pd.DataFrame:
         return om
     if by == "s":
         idx = om.groupby("attacker").s.idxmax()
+    elif by == "mean_c":
+        idx = om.groupby("attacker").mean_c.idxmax()
     elif by == "mean_dist":
         idx = om.groupby("attacker").mean_dist.idxmin()
     else:
@@ -76,14 +80,17 @@ def score_against_matchups(cp: Coupling, seg, team_of: dict, matchups: pd.DataFr
         if not len(om) or om.frames.max() < min_frames:
             continue
         s_best = infer_markers(om, "s").iloc[0]
+        c_best = infer_markers(om, "mean_c").iloc[0]
         d_best = infer_markers(om, "mean_dist").iloc[0]
         rows.append(dict(matchup_id=r.id, chance_id=r.chanceId, period=seg.period,
                          start_frame=int(r.startFrame), end_frame=int(r.endFrame),
                          attacker=int(r.offPlayerId), assigned=int(r.defPlayerId),
                          by_sync=int(s_best.defender), s_best=float(s_best.s),
                          s_assigned=float(om.loc[om.defender == int(r.defPlayerId), "s"].max()) if (om.defender == int(r.defPlayerId)).any() else np.nan,
+                         by_c=int(c_best.defender), c_best=float(c_best.mean_c),
                          by_dist=int(d_best.defender), dist_best=float(d_best.mean_dist),
                          n_defenders=int(om.defender.nunique()),
                          correct_sync=int(s_best.defender) == int(r.defPlayerId),
+                         correct_c=int(c_best.defender) == int(r.defPlayerId),
                          correct_dist=int(d_best.defender) == int(r.defPlayerId)))
     return pd.DataFrame(rows)

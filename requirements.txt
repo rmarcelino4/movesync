@@ -1,0 +1,15 @@
+kloppy==3.19.1
+matplotlib==3.11.2
+mplbasketball==1.0.1
+mplsoccer==1.8.1
+numba==0.68.0
+numpy==1.26.4
+orjson==3.13.0
+pandas==3.0.6
+pingouin==0.6.1
+plotly==7.1.0
+pyarrow==25.0.1
+pytest==9.1.1
+scikit-learn==1.9.1
+scipy==1.17.1
+statsmodels==0.15.0
