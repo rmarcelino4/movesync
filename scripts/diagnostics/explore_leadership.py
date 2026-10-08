@@ -17,7 +17,7 @@ import argparse, json, sys
 from pathlib import Path
 import numpy as np, pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 GROUP = {"GK": "GK", "LCB": "CB", "RCB": "CB", "CB": "CB", "LB": "FB", "RB": "FB", "LWB": "FB", "RWB": "FB",
          "LDM": "DM", "RDM": "DM", "DM": "DM", "CDM": "DM", "LCM": "CM", "RCM": "CM", "CM": "CM", "AM": "AM", "CAM": "AM",
          "LM": "WM", "RM": "WM", "LW": "W", "RW": "W", "CF": "ST", "ST": "ST", "LF": "ST", "RF": "ST"}

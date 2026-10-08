@@ -11,7 +11,7 @@ Usage: python scripts/diag_leadfollow.py <game_dir> [--window 2 --cmin 0.99 --ta
 import argparse, sys
 from pathlib import Path
 import numpy as np, pandas as pd
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import SyncConfig, BALL_ID
 from movesync.core import pairwise, headings, coupling_kernel
 from movesync.io.skillcorner_basketball import HZ, load_game

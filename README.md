@@ -1,20 +1,53 @@
 # movesync
 
-*Work in progress: Analytics Cup 2.0 (SkillCorner × PySport) entry. The final README (≤1000 words, ≤2 figures) will replace this placeholder.*
+Pairwise movement synchrony from tracking data, with a direction: for every pair of players `movesync` finds the stretches in which their directions of motion are almost perfectly aligned after a short time delay (the *highly correlated segments* of Marcelino et al., 2020, *Chaos, Solitons & Fractals* 138:109831), and the sign of the best delay says **who moved first**.
 
-Pairwise movement synchrony from broadcast tracking data. For every pair of players (and the ball) `movesync` finds the stretches of time in which the two directions of motion are almost perfectly aligned, allowing for a short time delay between them: the *highly correlated segments* of Marcelino et al. (2020, *Chaos, Solitons & Fractals* 138:109831). The sign of the best delay says who leads and who follows.
+The package is sport-agnostic. It ships readers for the SkillCorner open data used in the Analytics Cup 2.0 (A-League football at 10 fps, Liga ACB basketball at 25 fps), a vectorised kernel, surrogate-data tools (circular-shift nulls, parameter scans), context masks (ball in play, possession, phase of play), tidy per-pair and per-player tables, a leadership layer (lead share, team concentration, directed lead networks, PageRank, test-retest ICC) and an animation of any play with arrows pointing to the player who moves first.
 
-The package is sport-agnostic. It ships readers for the two SkillCorner open datasets used in the Analytics Cup (A-League football, 10 fps; Liga ACB basketball, 25 fps), a vectorised kernel, surrogate-data tools to choose the parameters for each sport, context masks (ball in play, possession, phase, chance), and tidy per-pair and per-player tables.
-
-## Status of the code
-
-All code in this repository was written for the Analytics Cup 2.0 in October–December 2026. The kernel re-implements the published method of the author's 2020 paper; an earlier, private implementation of that method exists for a different (non-SkillCorner) dataset and was not used or copied here. Only the SkillCorner open data provided for the competition are used.
+Two Analytics Cup entries are built on it and live in their own repositories:
+`analytics-cup-2027-football` (every footballer has a stable leadership signature) and
+`analytics-cup-2027-basketball` (the ball moves the defence, the floor moves the ball).
 
 ## Install
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[fast,viz,stats,dev]"
+pip install -e ".[fast,viz,stats,dev]"     # from a clone
+pytest
 ```
 
-Data are not in the repository. See `scripts/fetch_data.md` for the SkillCorner open data download.
+Python ≥ 3.10; numpy, pandas, scipy, pyarrow; optional orjson (faster parsing), matplotlib + mplsoccer + mplbasketball (figures and animations), statsmodels/pingouin/scikit-learn (statistics).
+
+## Use
+
+```python
+from movesync import SyncConfig
+from movesync.io.skillcorner_football import load_match, HZ
+from movesync.aggregate import run_match, pair_table, player_table
+from movesync.context import standard_contexts
+from movesync.leadership import player_profile, consistency
+
+m = load_match("data/matches/1874553")
+cfg = SyncConfig(hz=HZ, window_s=2.0, cmin=0.99, tau_max_s=2.0)
+couplings = run_match(m, cfg)
+contexts = {per: standard_contexts(seg, list(m.teams)) for per, seg in m.segments.items()}
+pairs = pair_table(m, couplings, cfg, contexts)      # one row per pair x context
+profile = player_profile(pairs, "alive")             # lead share per player (chance 0.5)
+```
+
+Command line: `movesync football <match_dir> --out outputs` writes `pairs.parquet`, `players.parquet`, `meta.json`.
+
+## What the kernel does
+
+1. heading u(t) = v(t)/|v(t)| from central differences (optional smoothing; undefined below a minimum speed, next to a tracking gap, or when the player is extrapolated rather than detected);
+2. for every pair and every delay τ on a grid, the mean of u_i(t)·u_j(t+τ) over a centred window;
+3. C_ij(t) = max over τ; a frame is synchronous when C_ij(t) ≥ cmin; τ* > 0 means i moved first.
+
+Parameters are not defaults to trust: `movesync.surrogate` chooses them per dataset against a circular-shift null, and `scripts/diagnostics/` documents why the *amount* of synchrony in smoothed broadcast tracking is only modestly above chance while its *direction* is specific.
+
+## Data
+
+Never in the repository. See `scripts/fetch_data.md` (SkillCorner open data; the tracking files are Git LFS objects).
+
+## Status and provenance
+
+All code was written for the Analytics Cup 2.0 (October to December 2026). The kernel re-implements the published 2020 method; an earlier, private implementation of that method for a different (non-SkillCorner) dataset was not used or copied. MIT licence; see `CITATION.cff`.

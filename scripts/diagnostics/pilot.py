@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import SyncConfig                         # noqa: E402
 from movesync.aggregate import pair_table, run_match    # noqa: E402
 from movesync.context import standard_contexts          # noqa: E402

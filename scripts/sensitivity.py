@@ -7,23 +7,25 @@ range tau_max (1, 2, 4 s). For each configuration:
             asymmetry = mean lead share of centre backs minus strikers vs
             teammates; within-match split-half r of the player lead share;
   basketball (3 games): attacker-vs-assigned-defender lead share.
-Usage: python scripts/analysis_sensitivity.py [--n-football 6 --n-basketball 3]
+Usage: python scripts/sensitivity.py [--n-football 6 --n-basketball 3]
 """
 import argparse, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from movesync import SyncConfig, BALL_ID
 from movesync.core import pairwise, pair_scores
-from analysis_football import GROUP, PG, season_roles
+from movesync.io.skillcorner_football import ROLE_GROUPS as GROUP, season_role_groups as season_roles
 
+import os
+DATA_F = Path(os.environ.get("SKILLCORNER_FOOTBALL", Path(__file__).resolve().parents[2] / "opendata-master" / "data"))
+DATA_B = Path(os.environ.get("SKILLCORNER_BASKETBALL", Path(__file__).resolve().parents[2] / "opendata-basketball-main" / "data"))
 GRID = [dict(window_s=w, cmin=c, tau_max_s=t) for w in (1.0, 2.0, 3.0) for c in (0.98, 0.99, 0.995) for t in (1.0, 2.0, 4.0)]
 
 
 def football_stats(matches, cfgs):
     from movesync.io.skillcorner_football import HZ, load_match
-    fallback = season_roles(Path(__file__).resolve().parents[2] / "opendata-master/data/aggregates/aus1league_physicalaggregates_20242025.csv")
+    fallback = season_roles(DATA_F / "aggregates" / "aus1league_physicalaggregates_20242025.csv")
     out = {k: [] for k in range(len(cfgs))}
     for d in matches:
         m = load_match(d, verbose=False)
@@ -83,8 +85,8 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--n-football", type=int, default=6); ap.add_argument("--n-basketball", type=int, default=3)
     a = ap.parse_args()
     t0 = time.time()
-    fm = sorted(d for d in Path("../opendata-master/data/matches").glob("*") if d.is_dir() and not d.name.startswith("."))[: a.n_football]
-    bg = sorted(d for d in Path("../opendata-basketball-main/data/matches").glob("*") if d.is_dir() and not d.name.startswith("."))[: a.n_basketball]
+    fm = sorted(d for d in (DATA_F / "matches").glob("*") if d.is_dir() and not d.name.startswith("."))[: a.n_football]
+    bg = sorted(d for d in (DATA_B / "matches").glob("*") if d.is_dir() and not d.name.startswith("."))[: a.n_basketball]
     f = football_stats(fm, GRID); print(f"football done ({time.time()-t0:.0f}s)")
     b = basketball_stats(bg, GRID); print(f"basketball done ({time.time()-t0:.0f}s)")
     df = f.merge(b, on=["window_s", "cmin", "tau_max_s"])

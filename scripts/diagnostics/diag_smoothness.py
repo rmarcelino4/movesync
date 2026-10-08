@@ -9,7 +9,7 @@ is within the cmin cone of the previous frame.
 import sys
 from pathlib import Path
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import BALL_ID
 from movesync.io.skillcorner_football import load_match, HZ
 

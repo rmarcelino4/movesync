@@ -2,6 +2,7 @@
 """Null pipeline: the CLI tables recomputed on circularly shifted trajectories
 (each player shifted independently). Same contexts, same config.
 Usage: python scripts/run_null.py football <matches_root> [--out outputs_null] [--seed 11]
+(writes <out>/<sport>/<id>/pairs.parquet like the CLI does)
 """
 import argparse, json, sys, time
 from pathlib import Path

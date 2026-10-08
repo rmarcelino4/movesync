@@ -12,7 +12,7 @@ Usage: python scripts/diag_turning.py football <match_dir> [--period 1]
 import argparse, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import SyncConfig, BALL_ID
 from movesync.core import headings, coupling_kernel
 from movesync.surrogate import sample_pairs

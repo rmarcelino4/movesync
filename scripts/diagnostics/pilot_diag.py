@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import SyncConfig, BALL_ID                 # noqa: E402
 from movesync.core import headings                       # noqa: E402
 from movesync.surrogate import heading_persistence, scan  # noqa: E402

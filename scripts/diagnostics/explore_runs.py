@@ -10,7 +10,7 @@ Usage: python scripts/explore_runs.py <match_dir>
 import sys
 from pathlib import Path
 import numpy as np, pandas as pd
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import SyncConfig, BALL_ID
 from movesync.core import pairwise
 from movesync.io.skillcorner_football import HZ, load_match

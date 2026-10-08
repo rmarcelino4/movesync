@@ -145,3 +145,43 @@ def load_match(match_dir: str | Path, verbose: bool = True) -> Match:
               + "; ".join(f"P{s.period} {s.n_frames} fr, alive {s.alive.mean():.0%}, "
                           f"detected {s.summary()['detected_fraction']:.0%}" for s in match.segments.values()))
     return match
+
+
+# ----------------------------------------------------------------------------
+# role groups
+# ----------------------------------------------------------------------------
+#: SkillCorner role acronym -> coarse role group
+ROLE_GROUPS = {"GK": "GK", "LCB": "CB", "RCB": "CB", "CB": "CB", "LB": "FB", "RB": "FB", "LWB": "FB", "RWB": "FB",
+               "LDM": "DM", "RDM": "DM", "DM": "DM", "CDM": "DM", "LCM": "CM", "RCM": "CM", "CM": "CM",
+               "AM": "AM", "CAM": "AM", "LM": "WM", "RM": "WM", "LW": "W", "RW": "W",
+               "CF": "ST", "ST": "ST", "LF": "ST", "RF": "ST"}
+#: SkillCorner season-aggregate position_group -> coarse role group
+POSITION_GROUPS = {"Goalkeeper": "GK", "Central Defender": "CB", "Full Back": "FB", "Wide Defender": "FB",
+                   "Defensive Midfield": "DM", "Midfield": "CM", "Central Midfield": "CM", "Attacking Midfield": "AM",
+                   "Wide Midfield": "WM", "Wide Attacker": "W", "Winger": "W", "Striker": "ST",
+                   "Center Forward": "ST", "Forward": "ST"}
+
+
+def season_role_groups(aggregates_csv: str | Path) -> dict[int, str]:
+    """player_id -> role group from a season physical-aggregates CSV (used for
+    substitutes, whose match.json role is 'SUB' with position group 'Other')."""
+    p = Path(aggregates_csv)
+    if not p.exists():
+        return {}
+    ag = pd.read_csv(p, usecols=["player_id", "position_group"])
+    return {int(r.player_id): POSITION_GROUPS.get(r.position_group, "?") for r in ag.itertuples()}
+
+
+def role_groups(players_meta: list[dict] | pd.DataFrame, fallback: dict[int, str] | None = None) -> dict[int, str]:
+    """player_id -> role group for a match's players (records from meta.json or
+    the `players` DataFrame), using `fallback` for substitutes/unknowns."""
+    fallback = fallback or {}
+    recs = players_meta.to_dict(orient="records") if isinstance(players_meta, pd.DataFrame) else players_meta
+    out = {}
+    for p in recs:
+        pid = int(p["player_id"])
+        r = ROLE_GROUPS.get(p.get("role", ""), "")
+        if not r or p.get("role") == "SUB":
+            r = fallback.get(pid, "?")
+        out[pid] = r
+    return out

@@ -13,7 +13,7 @@ Usage: python scripts/validate_marking.py <game_dir> [--window 2 --cmin 0.99 --t
 import argparse, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from movesync import SyncConfig
 from movesync.core import pairwise
 from movesync.io.skillcorner_basketball import HZ, load_game
