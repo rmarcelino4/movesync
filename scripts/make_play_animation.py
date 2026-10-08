@@ -16,7 +16,7 @@ from movesync.viz import animate_pairs
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("match_dir"); ap.add_argument("--period", type=int, default=1)
     ap.add_argument("--phase", default="low_block"); ap.add_argument("--seconds", type=float, default=10)
-    ap.add_argument("--out", default="outputs/media/play.gif"); ap.add_argument("--min-run", type=float, default=1.0)
+    ap.add_argument("--out", default="outputs/media/play.gif"); ap.add_argument("--min-run", type=float, default=2.0)
     a = ap.parse_args()
     m = load_match(a.match_dir, verbose=False)
     seg = m.segments[a.period]

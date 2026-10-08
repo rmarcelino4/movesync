@@ -42,8 +42,11 @@ def _pitch(sport: str, ax, pitch_length=105.0, pitch_width=68.0):
 def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start: int, end: int,
                   out: str | Path, team_colors: dict, jersey: dict | None = None, team_filter: int | None = None,
                   pairs_filter: list | None = None, min_run_frames: int = 0, fps: int | None = None,
-                  trail_s: float = 1.5, title: str = "", pitch_dims=(105.0, 68.0), figsize=(10, 6.6), dpi=110):
-    """Render frames [start, end) of `seg` with leader -> follower arrows."""
+                  trail_s: float = 1.5, title: str = "", pitch_dims=(105.0, 68.0), figsize=(10, 6.6), dpi=110,
+                  ring_size: float = 22, ring_color: str = "#f4b400"):
+    """Render frames [start, end) of `seg` with leader -> follower arrows; every
+    active leader gets a ring around its marker. `min_run_frames` hides arrows
+    from synchronous runs shorter than that (default: show all)."""
     out = Path(out)
     fps = fps or int(round(seg.hz))
     sync = cp.sync(cfg.cmin) & cp.together
@@ -88,7 +91,8 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                                alpha=1.0 if seg.detected[r, t] else 0.45); dot._movesync = True
                 lab = str((jersey or {}).get(int(pid), ""))
                 tx = ax.text(X, Y, lab, ha="center", va="center", fontsize=6.5, color="white", zorder=7, fontweight="bold"); tx._movesync = True
-            # arrows leader -> follower
+            # arrows leader -> follower, and a ring around every active leader
+            leaders = set()
             for k in pidx:
                 if not sync[k, t]:
                     continue
@@ -99,8 +103,14 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                 ri, rj = rows[lead], rows[foll]
                 p0, p1 = to_ax(seg.x[ri, t], seg.y[ri, t]), to_ax(seg.x[rj, t], seg.y[rj, t])
                 arr = FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=14, color="#222222",
-                                      lw=1.6, alpha=0.85, zorder=4, shrinkA=7, shrinkB=7)
+                                      lw=1.6, alpha=0.85, zorder=4, shrinkA=9, shrinkB=8)
                 arr._movesync = True; ax.add_patch(arr)
+                leaders.add(lead)
+            for lead in leaders:
+                r = rows[lead]
+                X, Y = to_ax(seg.x[r, t], seg.y[r, t])
+                ring, = ax.plot(X, Y, "o", ms=ring_size, mfc="none", mec=ring_color, mew=2.2, zorder=8)
+                ring._movesync = True
             ts = ax.text(0.99, 0.01, f"t = {(t - start) / seg.hz:5.1f} s", transform=ax.transAxes, ha="right", va="bottom", fontsize=9)
             ts._movesync = True
             writer.grab_frame()
