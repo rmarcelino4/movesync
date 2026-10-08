@@ -42,9 +42,23 @@ def football_phase(seg: Segment, defending_phase: str | None = None,
     return intervals(seg, ph, "frame_start", "frame_end", sel)
 
 
-def standard_contexts(seg: Segment, team_ids) -> dict[str, np.ndarray]:
-    """Common masks: 'all', 'alive', 'poss_<team>' per team (alive-intersected)."""
+FOOTBALL_DEF_PHASES = ("high_block", "medium_block", "low_block", "defending_transition",
+                       "defending_quick_break", "defending_direct", "defending_set_play", "chaotic")
+
+
+def standard_contexts(seg: Segment, team_ids, phases: bool = True) -> dict[str, np.ndarray]:
+    """Common masks: 'all', 'alive', 'poss_<team>' per team (alive-intersected),
+    and, when the segment carries SkillCorner phases, 'phase_<type>' and
+    'phase_<type>_poss_<team>' (the team in possession; the other defends)."""
     out = {"all": np.ones(seg.n_frames, dtype=bool), "alive": alive(seg)}
     for t in team_ids:
         out[f"poss_{t}"] = out["alive"] & possession(seg, int(t))
+    if phases and seg.extra.get("phases") is not None:
+        for ph in FOOTBALL_DEF_PHASES:
+            m = out["alive"] & football_phase(seg, defending_phase=ph)
+            if not m.any():
+                continue
+            out[f"phase_{ph}"] = m
+            for t in team_ids:
+                out[f"phase_{ph}_poss_{t}"] = m & possession(seg, int(t))
     return out

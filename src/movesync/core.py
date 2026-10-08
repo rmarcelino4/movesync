@@ -162,9 +162,36 @@ def pairwise(seg: Segment, cfg: SyncConfig, pair_rows: np.ndarray | None = None,
     )
 
 
-def pair_scores(cp: Coupling, cfg: SyncConfig, mask: np.ndarray | None = None):
-    """S_ij = synchronous frames / frames together (masked). Returns dict arrays."""
+def run_lengths(mask: np.ndarray) -> np.ndarray:
+    """For a boolean (P, T) array, the length (in frames) of the run of True
+    values each True element belongs to (0 where False)."""
+    p, t = mask.shape
+    out = np.zeros((p, t), dtype=np.int32)
+    padded = np.zeros((p, t + 2), dtype=np.int8)
+    padded[:, 1:-1] = mask
+    d = np.diff(padded, axis=1)
+    for r in range(p):
+        starts = np.where(d[r] == 1)[0]
+        ends = np.where(d[r] == -1)[0]
+        for a, b in zip(starts, ends):
+            out[r, a:b] = b - a
+    return out
+
+
+def pair_scores(cp: Coupling, cfg: SyncConfig, mask: np.ndarray | None = None,
+                min_run_frames: int = 0, runs: np.ndarray | None = None):
+    """Per pair: synchronous frames, frames together, leader/follower frames.
+
+    `min_run_frames` keeps only synchronous runs at least that long (runs are
+    measured on the unmasked synchrony signal, then masked; pass `runs` from
+    `run_lengths(cp.sync(cmin))` to avoid recomputing it per call). tau > 0 counts
+    as i leading, tau < 0 as j leading, tau == 0 as neither.
+    """
     sync = cp.sync(cfg.cmin)
+    if min_run_frames > 1:
+        if runs is None:
+            runs = run_lengths(sync)
+        sync = sync & (runs >= min_run_frames)
     tog = cp.together
     if mask is not None:
         sync = sync & mask
