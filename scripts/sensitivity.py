@@ -83,15 +83,19 @@ def basketball_stats(games, cfgs):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--n-football", type=int, default=6); ap.add_argument("--n-basketball", type=int, default=3)
+    ap.add_argument("--include-extrapolated", action="store_true", help="base configuration only, with require_detected=False")
     a = ap.parse_args()
+    grid = GRID if not a.include_extrapolated else [dict(window_s=2.0, cmin=0.99, tau_max_s=2.0, require_detected=False),
+                                                    dict(window_s=2.0, cmin=0.99, tau_max_s=2.0, require_detected=True)]
     t0 = time.time()
     fm = sorted(d for d in (DATA_F / "matches").glob("*") if d.is_dir() and not d.name.startswith("."))[: a.n_football]
     bg = sorted(d for d in (DATA_B / "matches").glob("*") if d.is_dir() and not d.name.startswith("."))[: a.n_basketball]
-    f = football_stats(fm, GRID); print(f"football done ({time.time()-t0:.0f}s)")
-    b = basketball_stats(bg, GRID); print(f"basketball done ({time.time()-t0:.0f}s)")
-    df = f.merge(b, on=["window_s", "cmin", "tau_max_s"])
+    f = football_stats(fm, grid); print(f"football done ({time.time()-t0:.0f}s)")
+    b = basketball_stats(bg, grid); print(f"basketball done ({time.time()-t0:.0f}s)")
+    keys = [k for k in ("window_s", "cmin", "tau_max_s", "require_detected") if k in f]
+    df = f.merge(b, on=keys)
     out = Path("outputs/analysis"); out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / "sensitivity.csv", index=False)
+    df.to_csv(out / ("sensitivity_extrapolated.csv" if a.include_extrapolated else "sensitivity.csv"), index=False)
     pd.set_option("display.width", 200); print(df.round(3).to_string(index=False))
     print("\nranges: cb_minus_st", df.cb_minus_st.min().round(3), df.cb_minus_st.max().round(3),
           "| splithalf_r", df.splithalf_r.min().round(3), df.splithalf_r.max().round(3),

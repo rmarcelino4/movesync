@@ -34,7 +34,17 @@ pairs = pair_table(m, couplings, cfg, contexts)      # one row per pair x contex
 profile = player_profile(pairs, "alive")             # lead share per player (chance 0.5)
 ```
 
-Command line: `movesync football <match_dir> --out outputs` writes `pairs.parquet`, `players.parquet`, `meta.json`.
+Command line: `movesync football <match_dir> --out outputs` writes `pairs.parquet`, `players.parquet`, `meta.json`; `python -m movesync.null` writes the same tables on independently time-shifted trajectories (the null model).
+
+Any provider kloppy can load works too:
+
+```python
+from kloppy import secondspectrum          # or tracab, sportec, statsperform, skillcorner, ...
+from movesync.io.kloppy_adapter import from_kloppy
+m = from_kloppy(secondspectrum.load(meta_data=..., raw_data=...))
+```
+
+kloppy does not carry the detected/extrapolated flag, so use `SyncConfig(require_detected=False)` there and read the note on broadcast data below.
 
 ## What the kernel does
 
@@ -46,7 +56,11 @@ Parameters are not defaults to trust: `movesync.surrogate` chooses them per data
 
 ## Data
 
-Never in the repository. See `scripts/fetch_data.md` (SkillCorner open data; the tracking files are Git LFS objects).
+Never in the repository. `python scripts/fetch_data.py --dest data` clones the two SkillCorner open-data repositories and downloads the tracking files (Git LFS objects, fetched over HTTPS and size-checked; no git-lfs needed). Details in `scripts/fetch_data.md`.
+
+## A note on broadcast tracking
+
+Broadcast tracking is smoothed and interpolated, and players out of shot are extrapolated. Two consequences, both measured in `scripts/diagnostics/` and `scripts/sensitivity.py`: the *amount* of synchrony two players show is only modestly above what two unrelated players show by chance, so it is not a safe headline number; the *direction* of synchrony (who moved first) survives an independent circular-shift null and is what the leadership layer builds on. By default only frames in which both players are detected count (`require_detected=True`).
 
 ## Status and provenance
 
