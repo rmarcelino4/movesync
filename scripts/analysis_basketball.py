@@ -24,8 +24,15 @@ from movesync.io.skillcorner_basketball import HZ, load_game
 RUNS = {"r0": 0, "r1": int(1 * HZ), "r2": int(2 * HZ)}
 
 
+def _ok(*vals):
+    return all(v is not None and not (isinstance(v, float) and np.isnan(v)) for v in vals)
+
+
 def dyad_rows(cp, seg, idx, a, b, f0, f1, label, extra, runs, sync):
     """Rows for agent a (first-named) vs b in frames [f0, f1] of this segment."""
+    if not _ok(a, b, f0, f1):
+        return []
+    a, b, f0, f1 = int(a), int(b), int(f0), int(f1)
     key = (min(a, b), max(a, b))
     k = idx.get(key)
     if k is None:
@@ -68,10 +75,10 @@ def main():
             idx = {(int(i), int(j)): k for k, (i, j) in enumerate(cp.pairs)}
             g = dict(game=m.match_id, period=per)
             for r in ev["matchups"][ev["matchups"].period == per].itertuples():
-                rows += dyad_rows(cp, seg, idx, int(r.offPlayerId), int(r.defPlayerId), int(r.startFrame), int(r.endFrame),
+                rows += dyad_rows(cp, seg, idx, r.offPlayerId, r.defPlayerId, r.startFrame, r.endFrame,
                                   "attacker vs assigned defender", g, runs, sync)
             for r in ev["touches"][ev["touches"].period == per].itertuples():
-                if int(r.endFrame) - int(r.startFrame) < HZ:
+                if r.endFrame - r.startFrame < HZ:
                     continue
                 h = int(r.playerId); kind = "catch" if (r.numDribbles or 0) == 0 else "dribble"
                 for pid in cp.ids:
@@ -80,25 +87,25 @@ def main():
                         continue
                     if team_of.get(pid) == team_of.get(h):
                         lab = "ball handler vs teammate"
-                    elif pd.notna(r.defenderId) and pid == int(r.defenderId):
+                    elif pd.notna(r.defenderId) and pid == r.defenderId:
                         lab = "ball handler vs own defender"
                     else:
                         lab = "ball handler vs other defender"
-                    rows += dyad_rows(cp, seg, idx, h, pid, int(r.startFrame), int(r.endFrame), lab, dict(g, kind=kind), runs, sync)
+                    rows += dyad_rows(cp, seg, idx, h, pid, r.startFrame, r.endFrame, lab, dict(g, kind=kind), runs, sync)
             for r in ev["picks"][ev["picks"].period == per].itertuples():
                 f = int(r.frame)
-                rows += dyad_rows(cp, seg, idx, int(r.ballhandlerId), int(r.screenerId), f - int(1.5 * HZ), f + int(1.5 * HZ),
+                rows += dyad_rows(cp, seg, idx, r.ballhandlerId, r.screenerId, f - int(1.5 * HZ), f + int(1.5 * HZ),
                                   "ball handler vs screener (pick)", g, runs, sync)
-                if pd.notna(r.screenerDefId):
-                    rows += dyad_rows(cp, seg, idx, int(r.screenerId), int(r.screenerDefId), f - int(1.5 * HZ), f + int(1.5 * HZ),
+                if True:
+                    rows += dyad_rows(cp, seg, idx, r.screenerId, r.screenerDefId, f - int(1.5 * HZ), f + int(1.5 * HZ),
                                       "screener vs screener's defender (pick)", g, runs, sync)
             for r in ev["drives"][ev["drives"].period == per].itertuples():
-                if pd.notna(r.ballhandlerDefId):
-                    rows += dyad_rows(cp, seg, idx, int(r.ballhandlerId), int(r.ballhandlerDefId), int(r.startFrame), int(r.endFrame),
+                if True:
+                    rows += dyad_rows(cp, seg, idx, r.ballhandlerId, r.ballhandlerDefId, r.startFrame, r.endFrame,
                                       "driver vs own defender (drive)", g, runs, sync)
             for r in ev["closeouts"][ev["closeouts"].period == per].itertuples():
-                if pd.notna(r.ballhandlerDefId):
-                    rows += dyad_rows(cp, seg, idx, int(r.ballhandlerId), int(r.ballhandlerDefId), int(r.startFrame), int(r.endFrame),
+                if True:
+                    rows += dyad_rows(cp, seg, idx, r.ballhandlerId, r.ballhandlerDefId, r.startFrame, r.endFrame,
                                       "ball handler vs closing defender (closeout)", g, runs, sync)
         print(f"game {m.match_id} done ({time.time()-t0:.0f}s)")
     df = pd.DataFrame(rows)

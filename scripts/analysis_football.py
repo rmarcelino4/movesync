@@ -20,11 +20,23 @@ from movesync.context import FOOTBALL_DEF_PHASES
 GROUP = {"GK": "GK", "LCB": "CB", "RCB": "CB", "CB": "CB", "LB": "FB", "RB": "FB", "LWB": "FB", "RWB": "FB",
          "LDM": "DM", "RDM": "DM", "DM": "DM", "CDM": "DM", "LCM": "CM", "RCM": "CM", "CM": "CM", "AM": "AM", "CAM": "AM",
          "LM": "WM", "RM": "WM", "LW": "W", "RW": "W", "CF": "ST", "ST": "ST", "LF": "ST", "RF": "ST"}
+PG = {"Goalkeeper": "GK", "Central Defender": "CB", "Full Back": "FB", "Wide Defender": "FB", "Defensive Midfield": "DM",
+      "Midfield": "CM", "Central Midfield": "CM", "Attacking Midfield": "AM", "Wide Midfield": "WM", "Wide Attacker": "W",
+      "Winger": "W", "Striker": "ST", "Center Forward": "ST", "Forward": "ST"}
 RUNS = ("r0", "r1", "r2")
+
+
+def season_roles(agg_csv: Path) -> dict:
+    """Fallback role per player from the season physical aggregates (position_group)."""
+    if not agg_csv.exists():
+        return {}
+    ag = pd.read_csv(agg_csv, usecols=["player_id", "position_group"])
+    return {int(r.player_id): PG.get(r.position_group, "?") for r in ag.itertuples()}
 
 
 def load_all(root: Path):
     pairs, roles, teams = [], {}, {}
+    fallback = season_roles(root.parents[1] / ".." / "opendata-master" / "data" / "aggregates" / "aus1league_physicalaggregates_20242025.csv")
     for d in sorted(root.glob("*")):
         f = d / "pairs.parquet"
         if not f.exists():
@@ -32,7 +44,10 @@ def load_all(root: Path):
         pairs.append(pd.read_parquet(f))
         meta = json.loads((d / "meta.json").read_text())
         for p in meta["players"]:
-            roles[int(p["player_id"])] = GROUP.get(p.get("role", ""), p.get("role", "?") or "?")
+            r = GROUP.get(p.get("role", ""), "")
+            if not r or p.get("role") == "SUB":          # substitutes carry role 'SUB' and position group 'Other'
+                r = fallback.get(int(p["player_id"]), "?")
+            roles[int(p["player_id"])] = r
         teams.update({int(k): v for k, v in meta["teams"].items()})
     return pd.concat(pairs, ignore_index=True), roles, teams
 

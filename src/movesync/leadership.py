@@ -25,32 +25,34 @@ def _cols(run_tag: str):
 
 def player_profile(pairs: pd.DataFrame, context: str = "alive", run_tag: str = "r0",
                    min_sync: int = 100) -> pd.DataFrame:
-    """One row per (match, player, partner group): lead/follow frames and lead share."""
+    """One row per (match, player, partner group): lead/follow frames and lead share.
+
+    Vectorised: each pair row is unfolded into two focal rows (i then j), so the
+    whole table is one groupby.
+    """
     li, lj, sc = _cols(run_tag)
     p = pairs[(pairs.context == context) & (pairs.relation != "ball")]
-    rows = []
-    for (mid, pid), s in _by_player(p):
-        fi = s.id_i == pid
-        for group, g in s.groupby("relation"):
-            gfi = fi[g.index]
-            lead = int(np.where(gfi, g[li], g[lj]).sum())
-            follow = int(np.where(gfi, g[lj], g[li]).sum())
-            sync = int(g[sc].sum())
-            if sync < min_sync:
-                continue
-            rows.append(dict(match_id=mid, player_id=pid, name=s.name_i.where(fi, s.name_j).iloc[0],
-                             team_id=int(s.team_i.where(fi, s.team_j).iloc[0]), partners=group, context=context,
-                             run=run_tag, sync_frames=sync, lead=lead, follow=follow,
-                             lead_share=lead / (lead + follow) if lead + follow else np.nan))
-    return pd.DataFrame(rows)
-
-
-def _by_player(p: pd.DataFrame):
-    for mid, pm in p.groupby("match_id"):
-        for pid in pd.unique(pm[["id_i", "id_j"]].to_numpy().ravel()):
-            if pid == BALL_ID:
-                continue
-            yield (int(mid), int(pid)), pm[(pm.id_i == pid) | (pm.id_j == pid)]
+    cols = ["match_id", "player_id", "partners", "name", "team_id", "sync_frames", "lead", "follow",
+            "context", "run", "lead_share"]
+    if not len(p):
+        return pd.DataFrame(columns=cols)
+    a = pd.DataFrame(dict(match_id=p.match_id, player_id=p.id_i, name=p.name_i, team_id=p.team_i,
+                          partners=p.relation, lead=p[li], follow=p[lj], sync=p[sc]))
+    b = pd.DataFrame(dict(match_id=p.match_id, player_id=p.id_j, name=p.name_j, team_id=p.team_j,
+                          partners=p.relation, lead=p[lj], follow=p[li], sync=p[sc]))
+    f = pd.concat([a, b], ignore_index=True)
+    f = f[f.player_id != BALL_ID]
+    g = (f.groupby(["match_id", "player_id", "partners"], as_index=False)
+          .agg(name=("name", "first"), team_id=("team_id", "first"), sync_frames=("sync", "sum"),
+               lead=("lead", "sum"), follow=("follow", "sum")))
+    g = g[g.sync_frames >= min_sync].copy()
+    g["context"] = context
+    g["run"] = run_tag
+    den = (g.lead + g.follow).astype(float)
+    g["lead_share"] = np.where(den > 0, g.lead / den.where(den > 0, np.nan), np.nan)
+    for c in ("match_id", "player_id", "team_id"):
+        g[c] = g[c].astype(int)
+    return g[cols].reset_index(drop=True)
 
 
 def team_concentration(profile: pd.DataFrame) -> pd.DataFrame:
