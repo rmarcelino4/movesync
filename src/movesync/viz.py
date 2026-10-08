@@ -35,7 +35,7 @@ def _pitch(sport: str, ax, pitch_length=105.0, pitch_width=68.0):
     else:
         from mplbasketball import Court
         c = Court(court_type="fiba", origin="center", units="m")
-        c.draw(ax=ax, showaxis=False)
+        c.draw(ax=ax, orientation="h", showaxis=False, line_color="#444444")
         return lambda x, y: (x, y)
 
 
@@ -43,7 +43,7 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                   out: str | Path, team_colors: dict, jersey: dict | None = None, team_filter: int | None = None,
                   pairs_filter: list | None = None, min_run_frames: int = 0, fps: int | None = None,
                   trail_s: float = 1.5, title: str = "", pitch_dims=(105.0, 68.0), figsize=(10, 6.6), dpi=110,
-                  ring_size: float = 22, ring_color: str = "#f4b400"):
+                  ring_size: float = 22, ring_color: str = "#f4b400", relation: str | None = None):
     """Render frames [start, end) of `seg` with leader -> follower arrows; every
     active leader gets a ring around its marker. `min_run_frames` hides arrows
     from synchronous runs shorter than that (default: show all)."""
@@ -58,6 +58,10 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
         ti = np.array([seg.team[rows[int(i)]] for i in cp.pairs[:, 0]])
         tj = np.array([seg.team[rows[int(j)]] for j in cp.pairs[:, 1]])
         keep &= (ti == team_filter) & (tj == team_filter)
+    if relation is not None:
+        ti = np.array([seg.team[rows[int(i)]] for i in cp.pairs[:, 0]])
+        tj = np.array([seg.team[rows[int(j)]] for j in cp.pairs[:, 1]])
+        keep &= (ti == tj) if relation == "teammates" else (ti != tj)
     if pairs_filter is not None:
         pf = {tuple(sorted(p)) for p in pairs_filter}
         keep &= np.array([tuple(sorted((int(i), int(j)))) in pf for i, j in cp.pairs])
