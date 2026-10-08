@@ -16,7 +16,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FFMpegWriter, PillowWriter
-from matplotlib.patches import FancyArrowPatch
+from matplotlib.patches import FancyArrowPatch, Wedge
 
 from .config import BALL_ID, SyncConfig
 from .core import Coupling, run_lengths
@@ -44,10 +44,17 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                   out: str | Path, team_colors: dict, jersey: dict | None = None, team_filter: int | None = None,
                   pairs_filter: list | None = None, min_run_frames: int = 0, fps: int | None = None,
                   trail_s: float = 1.5, title: str = "", pitch_dims=(105.0, 68.0), figsize=(10, 6.6), dpi=110,
-                  ring_size: float = 18, ring_color: str = "#f4b400", relation: str | None = None):
+                  ring_size: float = 18, ring_color: str = "#f4b400", relation: str | None = None,
+                  pose: dict | None = None, gaze_len: float = 6.0, gaze_half_angle: float = 30.0, bar_len: float = 3.4):
     """Render frames [start, end) of `seg` with leader -> follower arrows; every
     active leader gets a ring around its marker. `min_run_frames` hides arrows
-    from synchronous runs shorter than that (default: show all)."""
+    from synchronous runs shorter than that (default: show all).
+
+    `pose` (optional): {"head": (N, T) yaw, "shoulders": (N, T) yaw} in radians,
+    rows aligned with `seg.ids`, NaN where unknown. Each player then gets a
+    translucent wedge of +-`gaze_half_angle` degrees and `gaze_len` metres in
+    the direction the head points, and a short bar through the marker along
+    the shoulder line (perpendicular to the chest direction)."""
     out = Path(out)
     fps = fps or int(round(seg.hz))
     sync = cp.sync(cfg.cmin) & cp.together
@@ -92,6 +99,19 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                 ok = np.isfinite(xs)
                 tr, = ax.plot(*to_ax(xs[ok], ys[ok]), "-", color=col, alpha=0.35, lw=1.2, zorder=3); tr._movesync = True
                 X, Y = to_ax(x, y)
+                if pose is not None:
+                    hy = pose["head"][r, t] if "head" in pose else np.nan
+                    sy = pose["shoulders"][r, t] if "shoulders" in pose else np.nan
+                    if np.isfinite(hy):
+                        deg = np.degrees(hy)
+                        wd = Wedge((X, Y), gaze_len, deg - gaze_half_angle, deg + gaze_half_angle, facecolor=col,
+                                   edgecolor=col, lw=0.6, alpha=0.18, zorder=2)
+                        wd._movesync = True; ax.add_patch(wd)
+                    if np.isfinite(sy):
+                        bx, by = np.cos(sy + np.pi / 2) * bar_len / 2, np.sin(sy + np.pi / 2) * bar_len / 2
+                        under, = ax.plot([X - bx, X + bx], [Y - by, Y + by], "-", color="white", lw=4.2, solid_capstyle="round", zorder=4)
+                        bar, = ax.plot([X - bx, X + bx], [Y - by, Y + by], "-", color="#222222", lw=2.2, solid_capstyle="round", zorder=4)
+                        under._movesync = True; bar._movesync = True
                 dot, = ax.plot(X, Y, "o", ms=13, color=col, mec="white", mew=1, zorder=5,
                                alpha=1.0 if seg.detected[r, t] else 0.45); dot._movesync = True
                 lab = str((jersey or {}).get(int(pid), ""))

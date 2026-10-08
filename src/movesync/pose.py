@@ -125,6 +125,24 @@ def extract(path: str | Path, verbose: bool = True, limit: int | None = None) ->
     return df.reset_index(drop=True)
 
 
+def yaw_grids(pose: pd.DataFrame, match) -> dict[int, dict[str, np.ndarray]]:
+    """Per period: {"head": (N, T), "shoulders": (N, T), "hips": (N, T)} yaw arrays
+    (radians, NaN where unknown) on the match's segment grids."""
+    out = {}
+    for per, seg in match.segments.items():
+        p = pose[pose.period == per]
+        row = {int(pid): r for r, pid in enumerate(seg.ids)}
+        grids = {k: np.full((len(seg.ids), seg.n_frames), np.nan) for k in ("head", "shoulders", "hips")}
+        k = p.tracking_frame.to_numpy() - seg.frame0
+        ok = (k >= 0) & (k < seg.n_frames) & p.player_id.isin(row.keys()).to_numpy()
+        rows = p.player_id[ok].map(row).to_numpy(); cols = k[ok]
+        for key, col in (("head", "head_yaw"), ("shoulders", "shoulders_yaw"), ("hips", "hips_yaw")):
+            if col in p:
+                grids[key][rows, cols] = p[col].to_numpy()[ok]
+        out[per] = grids
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m movesync.pose")
     ap.add_argument("path"); ap.add_argument("--out", required=True); ap.add_argument("--limit", type=int, default=None)
