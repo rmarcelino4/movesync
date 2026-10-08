@@ -32,7 +32,7 @@ def main():
     def_team = [t for t in m.teams if t != int(r.team_in_possession_id)][0]
     colors = {m.meta["home_team_id"]: "#d62828", m.meta["away_team_id"]: "#1d4ed8"}
     jersey = dict(zip(m.players.player_id, m.players.jersey))
-    title = f"{m.teams[def_team]} defending in a {a.phase.replace('_', ' ')}: arrows point to the player who moves first (ringed); the tail is the player who follows"
+    title = f"{m.teams[def_team]} defending in a {a.phase.replace('_', ' ')}\narrows point to the player who moves first (ringed); the tail is the one who follows"
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     animate_pairs(seg, cp, cfg, "football", f0, f1, out, colors, jersey, team_filter=def_team,
                   min_run_frames=int(a.min_run * HZ), title=title,
