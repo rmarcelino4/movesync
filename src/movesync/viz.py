@@ -2,7 +2,8 @@
 
 `animate_pairs` draws one segment window frame by frame: players (jersey
 numbers), short trails, the ball, and for every pair that is synchronous at
-that frame an arrow from the leader to the follower (from the sign of tau*),
+that frame an arrow that POINTS TO the leader (the player who moves first,
+from the sign of tau*), with a ring around that player;
 optionally restricted to one team or to a list of pairs. Output: GIF (pillow)
 or MP4 (ffmpeg) through matplotlib's animation writers.
 """
@@ -43,7 +44,7 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                   out: str | Path, team_colors: dict, jersey: dict | None = None, team_filter: int | None = None,
                   pairs_filter: list | None = None, min_run_frames: int = 0, fps: int | None = None,
                   trail_s: float = 1.5, title: str = "", pitch_dims=(105.0, 68.0), figsize=(10, 6.6), dpi=110,
-                  ring_size: float = 22, ring_color: str = "#f4b400", relation: str | None = None):
+                  ring_size: float = 18, ring_color: str = "#f4b400", relation: str | None = None):
     """Render frames [start, end) of `seg` with leader -> follower arrows; every
     active leader gets a ring around its marker. `min_run_frames` hides arrows
     from synchronous runs shorter than that (default: show all)."""
@@ -105,9 +106,10 @@ def animate_pairs(seg: Segment, cp: Coupling, cfg: SyncConfig, sport: str, start
                 if lead is None:
                     continue
                 ri, rj = rows[lead], rows[foll]
-                p0, p1 = to_ax(seg.x[ri, t], seg.y[ri, t]), to_ax(seg.x[rj, t], seg.y[rj, t])
-                arr = FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=14, color="#222222",
-                                      lw=1.6, alpha=0.85, zorder=4, shrinkA=9, shrinkB=8)
+                # convention: the arrow POINTS TO the player who moves first (leader); its tail is the follower
+                p_follower, p_leader = to_ax(seg.x[rj, t], seg.y[rj, t]), to_ax(seg.x[ri, t], seg.y[ri, t])
+                arr = FancyArrowPatch(p_follower, p_leader, arrowstyle="-|>", mutation_scale=14, color="#222222",
+                                      lw=1.6, alpha=0.85, zorder=4, shrinkA=8, shrinkB=10)
                 arr._movesync = True; ax.add_patch(arr)
                 leaders.add(lead)
             for lead in leaders:
