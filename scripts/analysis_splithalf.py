@@ -24,6 +24,8 @@ def main():
     cfg = SyncConfig(hz=HZ, window_s=2.0, cmin=0.99, tau_max_s=2.0)
     rows = []
     for d in sorted(root.glob("*")):
+        if not d.is_dir() or d.name.startswith("."):
+            continue
         if not list(d.glob(pat)):
             continue
         m = load(d, verbose=False)

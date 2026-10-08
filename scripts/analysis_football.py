@@ -38,6 +38,8 @@ def load_all(root: Path):
     pairs, roles, teams = [], {}, {}
     fallback = season_roles(Path(__file__).resolve().parents[2] / "opendata-master" / "data" / "aggregates" / "aus1league_physicalaggregates_20242025.csv")
     for d in sorted(root.glob("*")):
+        if not d.is_dir() or d.name.startswith("."):
+            continue
         f = d / "pairs.parquet"
         if not f.exists():
             continue

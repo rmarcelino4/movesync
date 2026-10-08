@@ -26,6 +26,8 @@ def main():
     cfg = SyncConfig(hz=HZ, window_s=2.0, cmin=0.99, tau_max_s=2.0)
     rng = np.random.default_rng(a.seed)
     for d in sorted(Path(a.root).glob("*")):
+        if not d.is_dir() or d.name.startswith("."):
+            continue
         if not list(d.glob(pat)):
             continue
         out = Path(a.out) / a.sport / d.name

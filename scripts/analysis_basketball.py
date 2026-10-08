@@ -63,6 +63,8 @@ def main():
     rows = []
     t0 = time.time()
     for gdir in sorted(Path(a.root).glob("*")):
+        if not gdir.is_dir() or gdir.name.startswith("."):
+            continue
         if not (gdir / f"{gdir.name}_tracking_data.jsonl.gz").exists():
             continue
         m = load_game(gdir, verbose=False)
