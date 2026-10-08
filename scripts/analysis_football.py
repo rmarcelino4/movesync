@@ -36,7 +36,7 @@ def season_roles(agg_csv: Path) -> dict:
 
 def load_all(root: Path):
     pairs, roles, teams = [], {}, {}
-    fallback = season_roles(root.parents[1] / ".." / "opendata-master" / "data" / "aggregates" / "aus1league_physicalaggregates_20242025.csv")
+    fallback = season_roles(Path(__file__).resolve().parents[2] / "opendata-master" / "data" / "aggregates" / "aus1league_physicalaggregates_20242025.csv")
     for d in sorted(root.glob("*")):
         f = d / "pairs.parquet"
         if not f.exists():

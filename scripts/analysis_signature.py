@@ -66,12 +66,13 @@ def complete(prof, col, n_app):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--run", default="r0"); ap.add_argument("--out", default="outputs/analysis/football")
+    ap.add_argument("--root", default="outputs/football"); ap.add_argument("--tag", default="")
     a = ap.parse_args()
-    pairs, roles, teams = load_all(Path("outputs/football"))
+    pairs, roles, teams = load_all(Path(a.root))
     prof = profiles(pairs, a.run)
     prof["role"] = prof.player_id.map(roles).fillna("?")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    prof.to_csv(out / f"signature_profiles_{a.run}.csv", index=False)
+    prof.to_csv(out / f"signature_profiles_{a.run}{a.tag}.csv", index=False)
     pd.set_option("display.width", 200)
     print(f"{len(prof)} player-matches, {prof.player_id.nunique()} players; >=3 appearances: {(prof.groupby('player_id').appearance.max()>=3).sum()}")
 
@@ -82,7 +83,7 @@ def main():
             icc, lo, hi = icc_ci(mat)
             rows.append(dict(dimension=col, n_players=len(mat), icc=icc, ci_low=lo, ci_high=hi,
                              between_sd=mat.mean(1).std(ddof=1), within_sd=np.sqrt(mat.var(1, ddof=1).mean())))
-    icc_df = pd.DataFrame(rows); icc_df.to_csv(out / f"signature_icc_{a.run}.csv", index=False)
+    icc_df = pd.DataFrame(rows); icc_df.to_csv(out / f"signature_icc_{a.run}{a.tag}.csv", index=False)
     print("\nICC(2,1) per dimension, 3 appearances:"); print(icc_df.round(3).to_string(index=False))
 
     rows = []
@@ -91,7 +92,7 @@ def main():
         if len(mat) >= 10:
             icc, lo, hi = icc_ci(mat)
             rows.append(dict(appearances=k, n_players=len(mat), icc=icc, ci_low=lo, ci_high=hi))
-    k_df = pd.DataFrame(rows); k_df.to_csv(out / f"signature_icc_by_appearances_{a.run}.csv", index=False)
+    k_df = pd.DataFrame(rows); k_df.to_csv(out / f"signature_icc_by_appearances_{a.run}{a.tag}.csv", index=False)
     print("\nICC of lead|team by number of appearances:"); print(k_df.round(3).to_string(index=False))
 
     g1 = prof[prof.appearance == 1].set_index("player_id")[LEAD_DIMS]
@@ -109,7 +110,7 @@ def main():
     rng = np.random.default_rng(0)
     between = [np.corrcoef(z1[i], z2[j])[0, 1] for i, j in zip(rng.integers(0, n, 3000), rng.integers(0, n, 3000)) if i != j]
     print(f"profile correlation: within-player median r={np.nanmedian(within):.3f}, between-player median r={np.nanmedian(between):.3f}")
-    pd.DataFrame(dict(player_id=common, rank=ranks, within_r=within)).to_csv(out / f"signature_identifiability_{a.run}.csv", index=False)
+    pd.DataFrame(dict(player_id=common, rank=ranks, within_r=within)).to_csv(out / f"signature_identifiability_{a.run}{a.tag}.csv", index=False)
 
     print("\nsignature by role (means):")
     print(prof.groupby("role")[LEAD_DIMS].mean().round(3).to_string())

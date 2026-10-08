@@ -122,3 +122,21 @@ def heading_persistence(seg: Segment, cfg: SyncConfig, max_s: float = 8.0) -> fl
         below = np.where(a < cfg.cmin)[0]
         out.append((below[0] + 1) / cfg.hz if len(below) else max_s)
     return float(np.nanmedian(out))
+
+
+def shifted_segment(seg: Segment, rng: np.random.Generator, min_shift_s: float = 300.0) -> Segment:
+    """Null copy of a segment: every trajectory (ball included) is circularly
+    time-shifted by its own random offset, so each agent keeps its own
+    kinematics and presence pattern while every pairwise coupling is destroyed.
+    Context masks (ball in play, possession) are left untouched."""
+    from copy import copy
+    t = seg.n_frames
+    lo = int(min_shift_s * seg.hz)
+    out = copy(seg)
+    out.x, out.y, out.detected = seg.x.copy(), seg.y.copy(), seg.detected.copy()
+    for r in range(len(seg.ids)):
+        k = int(rng.integers(lo, t - lo)) if t > 2 * lo else int(rng.integers(t // 4, 3 * t // 4))
+        out.x[r] = np.roll(seg.x[r], k)
+        out.y[r] = np.roll(seg.y[r], k)
+        out.detected[r] = np.roll(seg.detected[r], k)
+    return out
