@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # Process every match of both datasets with the base configuration.
 # Usage: scripts/run_all.sh  (paths relative to the movesync folder)
 cd "$(dirname "$0")/.."
