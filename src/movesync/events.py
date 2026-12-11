@@ -20,6 +20,8 @@ group and attaches a bootstrap CI clustered by match.
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 
@@ -84,7 +86,9 @@ def nearest_opponent(anchors: pd.DataFrame, match: Match, of: str = "a") -> pd.D
             pid = int(pid)
             if pid == BALL_ID or match.team_of(pid) == t_focal:
                 continue
-            d = np.nanmean(np.hypot(seg.x[rf, a0:a1 + 1] - seg.x[rr, a0:a1 + 1], seg.y[rf, a0:a1 + 1] - seg.y[rr, a0:a1 + 1]))
+            with warnings.catch_warnings():  # an opponent never in shot gives an all-NaN window: skipped below
+                warnings.simplefilter("ignore", RuntimeWarning)
+                d = np.nanmean(np.hypot(seg.x[rf, a0:a1 + 1] - seg.x[rr, a0:a1 + 1], seg.y[rf, a0:a1 + 1] - seg.y[rr, a0:a1 + 1]))
             if np.isfinite(d) and d < best_d:
                 best, best_d = pid, d
         vals.append(best)
